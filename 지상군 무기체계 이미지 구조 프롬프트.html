@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>지상군 무기체계 AI 프롬프트 빌더 | Tactical Prompt Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            tactical: {
+              bg: '#0b0f13',
+              surface: '#131920',
+              panel: '#1a222b',
+              border: '#283442',
+              olive: '#4d6b53',
+              oliveLight: '#688f70',
+              amber: '#f59e0b',
+              amberDark: '#b45309',
+              text: '#e2e8f0',
+              muted: '#94a3b8'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* 커스텀 스크롤바 스타일 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f13;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #283442;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4d6b53;
+    }
+    /* 전술 그리드 배경 패턴 */
+    .tactical-grid {
+      background-image: 
+        linear-gradient(to right, rgba(40, 52, 66, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(40, 52, 66, 0.25) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+  </style>
+</head>
+<body class="bg-tactical-bg text-tactical-text font-sans antialiased tactical-grid min-h-screen flex flex-col">
+
+  <!-- 상단 전술 헤더 바 -->
+  <header class="sticky top-0 z-40 bg-tactical-surface/95 backdrop-blur-md border-b border-tactical-border">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- 브랜드 로고 및 타이틀 -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-tactical-olive to-emerald-950 border border-tactical-oliveLight/40 flex items-center justify-center shadow-lg shadow-black/40">
+          <!-- 전차/조준경 SVG 아이콘 -->
+          <svg class="w-6 h-6 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="9" />
+            <line x1="12" y1="2" x2="12" y2="6" />
+            <line x1="12" y1="18" x2="12" y2="22" />
+            <line x1="2" y1="12" x2="6" y2="12" />
+            <line x1="18" y1="12" x2="22" y2="12" />
+            <circle cx="12" cy="12" r="2" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">지상군 무기체계 AI 프롬프트 빌더</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+              6-MODULE ENGINE v2.0
+            </span>
+          </div>
+          <p class="text-xs text-tactical-muted">모듈형 프롬프트 엔지니어링 &amp; 120종 전술 키워드 조합 스튜디오</p>
+        </div>
+      </div>
+
+      <!-- 퀵 액션 및 프리셋 버튼 그룹 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="applyPreset(1)" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-tactical-panel hover:bg-tactical-olive/30 text-slate-200 border border-tactical-border hover:border-tactical-oliveLight transition flex items-center gap-1.5" title="K2 흑표 스타일 주력전차 실사격 프리셋">
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span>예시 1: 주력전차 실사격</span>
+        </button>
+        <button onclick="applyPreset(2)" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-tactical-panel hover:bg-tactical-olive/30 text-slate-200 border border-tactical-border hover:border-tactical-oliveLight transition flex items-center gap-1.5" title="8x8 차륜형 장갑차 혹한기 작전 프리셋">
+          <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+          <span>예시 2: 차륜형 장갑차 설원</span>
+        </button>
+        <div class="h-5 w-[1px] bg-tactical-border mx-0.5 hidden sm:block"></div>
+        <button onclick="randomizePrompt()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>전술 랜덤 조합</span>
+        </button>
+        <button onclick="clearAll()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-950/40 hover:bg-rose-900/50 text-rose-300 border border-rose-800/50 transition flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+          <span>초기화</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 작업 공간 (좌측 6대 모듈 빌더 / 우측 실시간 출력 & 히스토리) -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- 좌측 영역: 6대 모듈 선택기 (7 cols) -->
+    <section class="lg:col-span-7 space-y-4">
+      <!-- 상단 검색 및 필터 바 -->
+      <div class="bg-tactical-surface border border-tactical-border rounded-2xl p-4 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-tactical-muted absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input 
+              type="text" 
+              id="globalSearch" 
+              oninput="handleSearch(this.value)" 
+              placeholder="키워드 검색 (예: 주력전차, 120mm, 설원, 야간투시경, 8k, 사막...)" 
+              class="w-full bg-tactical-bg border border-tactical-border focus:border-amber-500/70 rounded-xl pl-10 pr-9 py-2 text-sm text-white placeholder-tactical-muted focus:outline-none transition"
+            />
+            <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-tactical-muted hover:text-white text-xs">
+              ✕
+            </button>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-tactical-muted shrink-0">
+            <span class="px-2.5 py-1.5 rounded-lg bg-tactical-panel border border-tactical-border">
+              선택된 키워드: <strong id="selectedCountBadge" class="text-amber-400 font-mono">0</strong>개
+            </span>
+            <button onclick="toggleAllModules()" id="toggleAllBtn" class="px-2.5 py-1.5 rounded-lg bg-tactical-panel hover:bg-tactical-border text-slate-300 border border-tactical-border transition">
+              모두 접기
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6개 모듈 컨테이너 (JS로 렌더링) -->
+      <div id="modulesContainer" class="space-y-4"></div>
+    </section>
+
+    <!-- 우측 영역: 실시간 프롬프트 콘솔 & 저장소 (5 cols, Sticky) -->
+    <aside class="lg:col-span-5 lg:sticky lg:top-20 space-y-5">
+
+      <!-- 1. 최종 조립 프롬프트 콘솔 -->
+      <div class="bg-tactical-surface border border-tactical-border rounded-2xl p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between border-b border-tactical-border pb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-white">실시간 영문 프롬프트 출력</h2>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="tokenEstimate" class="text-[11px] font-mono text-tactical-muted bg-tactical-bg px-2 py-0.5 rounded border border-tactical-border">0 words</span>
+          </div>
+        </div>
+
+        <!-- AI 이미지 생성 툴별 파라미터 프리셋 -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-tactical-muted">AI 생성 툴 최적화 포맷</label>
+            <span class="text-[11px] text-amber-400/90">클릭 시 파라미터 자동 반영</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5" id="toolSelector">
+            <button onclick="setToolMode('clean')" data-tool="clean" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition text-center bg-tactical-olive/30 border-tactical-oliveLight text-white">
+              기본 (순수 영문)
+            </button>
+            <button onclick="setToolMode('mj')" data-tool="mj" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition text-center bg-tactical-panel border-tactical-border text-tactical-muted hover:text-white">
+              Midjourney v6.1
+            </button>
+            <button onclick="setToolMode('flux')" data-tool="flux" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition text-center bg-tactical-panel border-tactical-border text-tactical-muted hover:text-white">
+              Flux.1 Dev/Pro
+            </button>
+            <button onclick="setToolMode('imagen')" data-tool="imagen" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition text-center bg-tactical-panel border-tactical-border text-tactical-muted hover:text-white">
+              Imagen 3 / Whisk
+            </button>
+          </div>
+          <!-- Midjourney 선택 시 세부 종횡비 옵션 노출 -->
+          <div id="mjOptionsBar" class="hidden pt-1 flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] text-tactical-muted mr-1">비율(--ar):</span>
+            <button onclick="setMjAspect('16:9')" class="mj-ar-btn px-2 py-0.5 rounded text-[11px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/40">16:9</button>
+            <button onclick="setMjAspect('21:9')" class="mj-ar-btn px-2 py-0.5 rounded text-[11px] font-mono bg-tactical-bg text-tactical-muted border border-tactical-border hover:text-white">21:9</button>
+            <button onclick="setMjAspect('4:3')" class="mj-ar-btn px-2 py-0.5 rounded text-[11px] font-mono bg-tactical-bg text-tactical-muted border border-tactical-border hover:text-white">4:3</button>
+            <button onclick="setMjAspect('1:1')" class="mj-ar-btn px-2 py-0.5 rounded text-[11px] font-mono bg-tactical-bg text-tactical-muted border border-tactical-border hover:text-white">1:1</button>
+            <button onclick="setMjAspect('3:4')" class="mj-ar-btn px-2 py-0.5 rounded text-[11px] font-mono bg-tactical-bg text-tactical-muted border border-tactical-border hover:text-white">3:4</button>
+          </div>
+        </div>
+
+        <!-- 편집 가능한 최종 영문 프롬프트 텍스트박스 -->
+        <div class="relative">
+          <textarea 
+            id="finalPromptOutput" 
+            rows="6" 
+            oninput="handleManualEdit()"
+            placeholder="좌측 6개 모듈에서 키워드를 선택하거나 상단 '예시' 또는 '전술 랜덤 조합' 버튼을 눌러 프롬프트를 생성하세요..."
+            class="w-full bg-tactical-bg border border-tactical-border focus:border-amber-500 rounded-xl p-3.5 font-mono text-xs sm:text-[13px] leading-relaxed text-emerald-300 placeholder-slate-600 focus:outline-none resize-y"
+          ></textarea>
+          <div id="manualEditIndicator" class="hidden absolute bottom-2.5 right-3 text-[10px] font-mono bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded border border-amber-500/30">
+            수동 편집됨 (키워드 클릭 시 재조립)
+          </div>
+        </div>
+
+        <!-- 메인 액션 버튼 (복사 & 히스토리 저장) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button onclick="copyPrompt('finalPromptOutput', '영문 프롬프트가 클립보드에 복사되었습니다!')" class="py-2.5 px-4 rounded-xl bg-gradient-to-r from-tactical-olive to-emerald-700 hover:from-tactical-oliveLight hover:to-emerald-600 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-emerald-950/50 transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+            <span>영문 프롬프트 복사</span>
+          </button>
+          <button onclick="saveToHistory()" class="py-2.5 px-4 rounded-xl bg-tactical-panel hover:bg-amber-500/20 text-amber-300 border border-amber-500/40 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+            </svg>
+            <span>히스토리 보관함 저장</span>
+          </button>
+        </div>
+
+        <!-- 한국어 구조 요약 뷰어 (접이식/탭) -->
+        <div class="bg-tactical-bg/80 border border-tactical-border rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              한국어 모듈별 설계 요약
+            </span>
+            <button onclick="copyKoreanBreakdown()" class="text-[11px] text-amber-400 hover:text-amber-300 underline">
+              요약 복사
+            </button>
+          </div>
+          <div id="koreanBreakdown" class="text-xs text-tactical-muted space-y-1 max-h-36 overflow-y-auto pr-1">
+            <p class="italic text-slate-600">선택된 모듈 항목이 여기에 한국어로 정리됩니다.</p>
+          </div>
+        </div>
+
+        <!-- 부정 프롬프트 (Negative Prompt) -->
+        <div class="pt-1 border-t border-tactical-border space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-rose-300 flex items-center gap-1.5">
+              <span>부정 프롬프트 (Negative Prompt)</span>
+              <span class="text-[10px] font-normal text-tactical-muted">- 포신/궤도 왜곡 방지</span>
+            </label>
+            <button onclick="copyPrompt('negativePromptOutput', '부정 프롬프트가 복사되었습니다!')" class="px-2 py-1 rounded bg-tactical-panel hover:bg-rose-950/60 text-rose-300 border border-rose-800/40 text-[11px] transition">
+              복사
+            </button>
+          </div>
+          <textarea 
+            id="negativePromptOutput" 
+            rows="2" 
+            class="w-full bg-tactical-bg border border-tactical-border focus:border-rose-500/50 rounded-xl p-2.5 font-mono text-xs text-rose-200/90 focus:outline-none resize-none"
+          >deformed barrel, extra turrets, asymmetrical wheels, crooked tracks, cartoon, 3d render, toy model, low quality, blurry, watermark</textarea>
+        </div>
+      </div>
+
+      <!-- 2. 다량 생성용 프롬프트 히스토리 / 보관함 -->
+      <div class="bg-tactical-surface border border-tactical-border rounded-2xl p-5 shadow-xl space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-bold text-white">프롬프트 보관함 (Batch List)</h3>
+            <span id="historyCount" class="px-2 py-0.5 rounded-full text-xs font-mono bg-tactical-panel text-amber-400 border border-tactical-border">0</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="copyAllHistory()" id="copyAllHistoryBtn" class="hidden text-xs text-emerald-400 hover:text-emerald-300 font-medium">
+              전체 일괄 복사
+            </button>
+            <button onclick="clearHistory()" id="clearHistoryBtn" class="hidden text-xs text-rose-400 hover:text-rose-300">
+              비우기
+            </button>
+          </div>
+        </div>
+        <p class="text-xs text-tactical-muted">여러 무기체계 프롬프트를 순차적으로 저장해 한 번에 복사하거나 다시 불러올 수 있습니다.</p>
+        
+        <div id="historyList" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+          <div class="text-center py-6 border border-dashed border-tactical-border rounded-xl text-xs text-tactical-muted">
+            저장된 프롬프트가 없습니다.<br/>상단의 <strong>[히스토리 보관함 저장]</strong> 버튼을 눌러 추가하세요.
+          </div>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 데이터 정의: 6대 모듈 & 모듈별 20개 전술 키워드 (총 120개)
+    // =========================================================================
+    const MODULES_DATA = [
+      {
+        id: 'm1',
+        number: '01',
+        title: '촬영 구도 및 시점',
+        enTitle: 'Camera Angle & Framing',
+        description: '피사체의 웅장함과 세부 디테일을 동시에 잡기 위한 카메라 앵글과 프레이밍',
+        placeholder: '커스텀 구도 입력 (예: low-angle tracking shot from helicopter)',
+        keywords: [
+          { en: 'Low-angle 3/4 front view', ko: '로우 앵글 3/4 전면뷰 (웅장함 강조)' },
+          { en: 'Eye-level side profile shot', ko: '눈높이 측면 전체 샷 (제원/실루엣 강조)' },
+          { en: 'High-angle drone top-down view', ko: '드론 탑다운 수직 부감 샷 (전술 배치)' },
+          { en: "Worm's-eye view looking up", ko: '지면 밀착 초로우 앵글 (압도적 거대함)' },
+          { en: 'Over-the-shoulder tactical perspective', ko: '보병/전차장 어깨너머 전술 시점' },
+          { en: 'Extreme close-up on turret and optics', ko: '포탑 및 조준경 초근접 샷' },
+          { en: 'Wide-angle panoramic establishing shot', ko: '광각 파노라마 전장 전경 샷' },
+          { en: 'Dynamic tracking shot in motion', ko: '기동 중인 피사체 트래킹 샷' },
+          { en: 'Dutch angle action shot', ko: '기울어진 더치 앵글 (긴박감 연출)' },
+          { en: 'Rear 3/4 quarter view', ko: '후방 3/4 대각선 뷰 (배기구/후면 장갑)' },
+          { en: 'Symmetrical frontal head-on shot', ko: '완벽한 대칭의 정면 샷' },
+          { en: 'Telephoto compressed profile', ko: '망원 렌즈 배경 압축 측면 샷' },
+          { en: 'First-person commander hatch view', ko: '전차장 해치 1인칭 시점' },
+          { en: 'Medium shot framed by foliage', ko: '수풀 사이 은폐 피사체 미디엄 샷' },
+          { en: 'Isometric tactical cutaway angle', ko: '아이소메트릭 쿼터뷰 시점' },
+          { en: 'Low-slung ground level tracking shot', ko: '지면 바로 위를 스치는 트래킹 샷' },
+          { en: 'Aerial helicopter pursuit angle', ko: '헬기 추격 항공 내려다보기 샷' },
+          { en: 'Split-level water fording shot', ko: '도하 중인 차체 수면 위아래 샷' },
+          { en: 'Silhouette framing against horizon', ko: '지평선 배경 실루엣 강조 구도' },
+          { en: 'Tight detail shot of tracks and suspension', ko: '무한궤도 및 현수장치 클로즈업 샷' }
+        ]
+      },
+      {
+        id: 'm2',
+        number: '02',
+        title: '무기체계 본체 및 핵심 제원',
+        enTitle: 'Main Subject & Core Specs',
+        description: '무기체계의 분류, 세대, 주무장 형태, 포탑 형상 및 주행 장치 명시',
+        placeholder: '커스텀 무기체계/제원 입력 (예: K2 Black Panther MBT, K9 Thunder)',
+        keywords: [
+          { en: '3.5-generation main battle tank (MBT)', ko: '3.5세대 주력전차 (MBT)' },
+          { en: '155mm self-propelled howitzer', ko: '155mm 자주포' },
+          { en: '8x8 wheeled infantry fighting vehicle (IFV)', ko: '8x8 차륜형 보병전투장갑차' },
+          { en: 'Tracked armored personnel carrier (APC)', ko: '궤도형 병력수송장갑차' },
+          { en: 'Multiple launch rocket system (MLRS)', ko: '다연장로켓발사체계 (MLRS)' },
+          { en: 'Self-propelled anti-aircraft gun (SPAAG)', ko: '자주대공포' },
+          { en: 'Short-range air defense missile carrier', ko: '단거리 지대공 미사일 발사차량' },
+          { en: 'Mine-resistant ambush protected vehicle (MRAP)', ko: '지뢰방호장갑차 (MRAP)' },
+          { en: '4x4 light tactical reconnaissance vehicle', ko: '4x4 소형전술정찰차량' },
+          { en: 'Armored combat engineering vehicle (CEV)', ko: '전투공병전차' },
+          { en: 'Armored vehicle-launched bridge (AVLB)', ko: '전차교량가설차량' },
+          { en: 'Unmanned ground combat vehicle (UGCV)', ko: '무인지상전투차량' },
+          { en: 'Tank destroyer with dual ATGM launchers', ko: '대전차미사일 탑재 구축전차' },
+          { en: '120mm smoothbore cannon with thermal sleeve', ko: '열화상 방열통 장착 120mm 활강포' },
+          { en: 'Unmanned remote weapon station turret', ko: '무인 원격사격통제 포탑 (RCWS)' },
+          { en: 'Hydropneumatic suspension system', ko: '유기압 현수장치' },
+          { en: 'Heavy continuous caterpillar tracks', ko: '중장갑 무한궤도' },
+          { en: 'Run-flat rugged off-road tires', ko: '런플랫 오프로드 대형 타이어' },
+          { en: 'Twin 30mm autocannon turret', ko: '쌍열 30mm 기관포 포탑' },
+          { en: 'Mobile command and control armored truck', ko: '이동식 지휘통제 장갑트럭' }
+        ]
+      },
+      {
+        id: 'm3',
+        number: '03',
+        title: '외장 디테일 및 위장 도색',
+        enTitle: 'Surface Details & Camouflage',
+        description: '반응장갑, 능동방호센서, 위장 패턴 및 진흙·스크래치 등 웨더링 질감',
+        placeholder: '커스텀 외장/도색 입력 (예: ROK Army MERDC woodland camo, Korean tactical markings)',
+        keywords: [
+          { en: 'Four-tone woodland camouflage pattern', ko: '4색 산악/삼림 위장 도색' },
+          { en: 'Digital pixel desert tan camouflage', ko: '디지털 픽셀 사막색 위장 도색' },
+          { en: 'Winter arctic matte white and grey camo', ko: '동계 설원용 무광 흰색·회색 위장' },
+          { en: 'Explosive reactive armor (ERA) blocks', ko: '폭발반응장갑(ERA) 블록' },
+          { en: 'Active protection system (APS) radar panels', ko: '능동방호체계(APS) 레이더 패널' },
+          { en: 'Anti-drone cage armor (cope cage)', ko: '안티드론 철망 장갑' },
+          { en: 'Side-mounted slat armor grilles', ko: '측면 슬랫 아머 (철망형)' },
+          { en: 'Camouflage netting draped over turret', ko: '포탑에 덮인 위장망' },
+          { en: 'Thick mud splatters and dried dirt crust', ko: '두껍게 튄 진흙과 마른 흙먼지' },
+          { en: 'Battle-worn paint scratches and chipped edges', ko: '전투로 긁히고 벗겨진 도색' },
+          { en: 'Smoke grenade discharger tubes', ko: '연막탄 발사기' },
+          { en: 'Laser warning receivers and electro-optical sights', ko: '레이저 경보 수신기 및 전자광학 조준경' },
+          { en: 'Tactical unit markings and stencil numbers', ko: '전술 부대 마크 및 스텐실 고유번호' },
+          { en: 'Soot stains around muzzle brake and exhaust', ko: '포구 제퇴기와 배기구 주변 그을음' },
+          { en: 'Spare track links and jerrycans strapped on hull', ko: '차체에 결속된 예비 궤도와 연료통' },
+          { en: 'Reactive composite armor modules', ko: '복합장갑 모듈' },
+          { en: 'Frost and icicles hanging from fenders', ko: '흙받이에 맺힌 서리와 고드름' },
+          { en: 'Wet rain-slicked metallic armor plating', ko: '빗물에 젖어 번들거리는 금속 장갑판' },
+          { en: 'Whip antennas and satellite comms dome', ko: '휩 안테나 및 위성통신 돔' },
+          { en: 'Reactive camouflage panels with low infrared signature', ko: '적외선 저감 위장 패널' }
+        ]
+      },
+      {
+        id: 'm4',
+        number: '04',
+        title: '배경 환경 및 전술 상황',
+        enTitle: 'Environment & Tactical Action',
+        description: '작전 지형, 기상 환경, 기동 및 교전 등 역동적 전술 행동 묘사',
+        placeholder: '커스텀 전장/행동 입력 (예: Korean peninsula rugged mountain pass)',
+        keywords: [
+          { en: 'Firing main gun with massive muzzle blast', ko: '거대한 포구 화염과 함께 주포 사격 중' },
+          { en: 'Advancing at high speed kicking up dust plumes', ko: '자욱한 흙먼지를 일으키며 고속 기동 중' },
+          { en: 'Rugged rocky mountain ridge terrain', ko: '험준한 바위산 능선 지형' },
+          { en: 'War-torn urban ruins with collapsed concrete', ko: '무너진 콘크리트 건물의 도심 폐허' },
+          { en: 'Deep snow-covered coniferous pine forest', ko: '눈이 깊게 쌓인 침엽수림 지대' },
+          { en: 'Arid desert sand dunes during a sandstorm', ko: '모래폭풍이 부는 건조한 사막 모래언덕' },
+          { en: 'Muddy unpaved dirt road after heavy rain', ko: '폭우 뒤 진흙탕이 된 비포장도로' },
+          { en: 'Fording a shallow rocky river splashing water', ko: '물보라를 일으키며 얕은 강을 도하 중' },
+          { en: 'Hull-down defensive position in a dug-in trench', ko: '참호에 차체를 숨긴 헐다운 방어 태세' },
+          { en: 'Tactical convoy column moving along a highway', ko: '도로를 따라 이동 중인 전술 호송대 행렬' },
+          { en: 'Deploying dense white screening smoke', ko: '짙은 백색 차장 연막을 살포하는 상황' },
+          { en: 'Launching a salvo of rockets into the sky', ko: '하늘을 향해 로켓을 일제 발사하는 장면' },
+          { en: 'Nighttime ambush on a darkened rural road', ko: '어두운 시골길에서의 야간 매복 작전' },
+          { en: 'Abandoned industrial factory complex', ko: '버려진 공업 지대 공장 단지' },
+          { en: 'Coastal beach landing zone with surf waves', ko: '파도가 치는 해안 상륙 지대' },
+          { en: 'Open grassy steppe plains under vast sky', ko: '광활한 하늘 아래 펼쳐진 초원 평원' },
+          { en: 'Crossing a temporary military pontoon bridge', ko: '임시 군용 부교를 건너는 중' },
+          { en: 'Infantry squad dismounting from rear ramp', ko: '후방 램프를 통해 하차하는 보병 분대' },
+          { en: 'Forward operating base (FOB) staging area', ko: '전방 작전기지 집결지' },
+          { en: 'Wrecked enemy vehicles burning in the background', ko: '배경에서 불타고 있는 적 파괴 차량' }
+        ]
+      },
+      {
+        id: 'm5',
+        number: '05',
+        title: '조명 및 대기 효과',
+        enTitle: 'Lighting & Atmosphere',
+        description: '시간대별 자연광, 야간투시경/열화상 효과, 포연 및 공기 충격파 연출',
+        placeholder: '커스텀 조명/대기 입력 (예: dramatic volumetric dust particles)',
+        keywords: [
+          { en: 'Late afternoon golden hour warm rim light', ko: '늦은 오후 골든아워의 따뜻한 역광' },
+          { en: 'Overcast gloomy sky with diffused soft shadows', ko: '흐린 하늘의 부드러운 확산광' },
+          { en: 'Dramatic crepuscular rays piercing storm clouds', ko: '폭풍우 구름을 뚫고 내리쬐는 빛내림' },
+          { en: 'Pitch-black night illuminated by flare light', ko: '조명탄 불빛에 비친 칠흑 같은 밤' },
+          { en: 'Green phosphor night vision goggle (NVG) view', ko: '녹색 야간투시경(NVG) 시점 효과' },
+          { en: 'White-hot thermal imaging FLIR aesthetic', ko: '백열 열화상 카메라(FLIR) 시점' },
+          { en: 'Thick volumetric gunsmoke and drifting ash', ko: '짙은 볼류메트릭 포연과 날리는 재' },
+          { en: 'Shockwave air distortion around cannon muzzle', ko: '포구 주변의 공기 충격파 왜곡' },
+          { en: 'Dense morning ground fog hugging the terrain', ko: '지면을 감싸는 짙은 아침 안개' },
+          { en: 'Glowing red tactical blackout lights', ko: '은은하게 빛나는 붉은색 전술 등화관제 라이트' },
+          { en: 'Harsh midday desert sunlight with crisp shadows', ko: '선명한 그림자를 만드는 한낮 사막 태양광' },
+          { en: 'Heavy torrential rain streaks and mist', ko: '쏟아지는 폭우 빗줄기와 물안개' },
+          { en: 'Blizzard snow flurries blowing horizontally', ko: '수평으로 몰아치는 눈보라' },
+          { en: 'Orange glow from distant artillery explosions', ko: '먼 곳의 포격 폭발에서 나오는 주황빛 섬광' },
+          { en: 'Blue hour twilight with cool ambient tones', ko: '차가운 푸른빛이 감도는 해질녘 블루아워' },
+          { en: 'Backlit dust clouds glowing in sunset', ko: '석양에 붉게 물든 역광의 먼지구름' },
+          { en: 'Heat haze shimmering off hot engine deck', ko: '뜨거운 엔진 데크 위로 피어오르는 아지랑이' },
+          { en: 'Sparks and embers flying from impact', ko: '피탄 및 마찰로 튀는 불꽃과 불씨' },
+          { en: 'Moonlit clear winter night with crisp reflections', ko: '선명한 반사광이 있는 달빛 비치는 겨울밤' },
+          { en: 'Hazy smog and battlefield smoke haze', ko: '뿌연 스모그와 전장의 연기 안개' }
+        ]
+      },
+      {
+        id: 'm6',
+        number: '06',
+        title: '카메라 스펙 및 화풍 제어',
+        enTitle: 'Camera Specs & Style',
+        description: '실사 보도사진, 망원 렌즈 압축감, 고속 셔터, 영화 스틸컷 또는 렌더링 화풍',
+        placeholder: '커스텀 카메라/화풍 입력 (예: Leica SL2-S, military press photo)',
+        keywords: [
+          { en: 'Raw military photojournalism style', ko: '생생한 종군 보도사진 스타일' },
+          { en: 'Shot on 70-200mm f/2.8 telephoto lens', ko: '70-200mm 망원 렌즈 촬영' },
+          { en: 'Shot on 24mm wide-angle lens', ko: '24mm 광각 렌즈 촬영' },
+          { en: 'High shutter speed freezing flying dirt and debris', ko: '날아가는 파편과 흙을 정지시킨 고속 셔터' },
+          { en: 'Motion blur panning effect on background', ko: '배경에 속도감을 준 패닝 모션 블러' },
+          { en: 'Shallow depth of field with creamy bokeh', ko: '피사체만 선명한 얕은 피사계 심도' },
+          { en: 'Deep depth of field keeping entire battlefield sharp', ko: '전장 전체가 선명한 깊은 피사계 심도' },
+          { en: 'Photorealistic, 8k resolution, ultra-detailed', ko: '초고해상도 8K 극사실주의' },
+          { en: 'Cinematic war movie still color grading', ko: '시네마틱 전쟁 영화 스틸컷 색보정' },
+          { en: '35mm film grain with natural contrast', ko: '자연스러운 대비와 35mm 필름 그레인' },
+          { en: 'Unreal Engine 5 photorealistic render aesthetic', ko: '언리얼 엔진 5 실사 렌더링 화풍' },
+          { en: 'Defense industry promotional brochure photography', ko: '방위산업체 공식 홍보 브로슈어 사진 스타일' },
+          { en: 'National Geographic documentary photography', ko: '내셔널 지오그래픽 다큐멘터리 사진 스타일' },
+          { en: 'Gritty desaturated color palette', ko: '채도를 낮춘 거칠고 묵직한 색감' },
+          { en: 'HDR dynamic range capturing highlights and shadows', ko: '명암비를 살린 HDR 다이나믹 레인지' },
+          { en: 'Sharp focus on metallic textures and rivets', ko: '금속 질감과 리벳에 맞춘 칼같은 초점' },
+          { en: 'Candid combat camera footage aesthetic', ko: '현장 전투 카메라(컴뱃 캠) 촬영 느낌' },
+          { en: 'Concept art matte painting with realistic lighting', ko: '실사 조명이 적용된 컨셉 아트 매트 페인팅' },
+          { en: 'IMAX 70mm film format clarity', ko: 'IMAX 70mm 필름 포맷의 압도적 선명도' },
+          { en: 'Natural unedited RAW photo look', ko: '인위적 보정이 없는 자연스러운 RAW 원본 느낌' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. 애플리케이션 상태 관리
+    // =========================================================================
+    const state = {
+      selected: { m1: [], m2: [], m3: [], m4: [], m5: [], m6: [] },
+      custom: { m1: '', m2: '', m3: '', m4: '', m5: '', m6: '' },
+      collapsed: { m1: false, m2: false, m3: false, m4: false, m5: false, m6: false },
+      searchQuery: '',
+      toolMode: 'clean', // 'clean' | 'mj' | 'flux' | 'imagen'
+      mjAspect: '16:9',
+      isManualEdited: false,
+      history: []
+    };
+
+    // =========================================================================
+    // 3. UI 렌더링 함수
+    // =========================================================================
+    function renderModules() {
+      const container = document.getElementById('modulesContainer');
+      const query = state.searchQuery.trim().toLowerCase();
+      container.innerHTML = '';
+
+      MODULES_DATA.forEach(mod => {
+        // 검색 필터링
+        const filteredKeywords = mod.keywords.filter(kw => 
+          !query || 
+          kw.en.toLowerCase().includes(query) || 
+          kw.ko.toLowerCase().includes(query)
+        );
+
+        const selectedInMod = state.selected[mod.id];
+        const hasCustom = state.custom[mod.id].trim().length > 0;
+        const activeTotal = selectedInMod.length + (hasCustom ? 1 : 0);
+        const isCollapsed = state.collapsed[mod.id] && !query;
+
+        const card = document.createElement('div');
+        card.className = 'bg-tactical-surface border border-tactical-border rounded-2xl overflow-hidden shadow-lg transition-all';
+
+        // 카드 헤더
+        const headerHtml = `
+          <div onclick="toggleModuleCollapse('${mod.id}')" class="cursor-pointer px-4 sm:px-5 py-3.5 bg-tactical-panel/60 hover:bg-tactical-panel flex items-center justify-between gap-2 select-none border-b ${isCollapsed ? 'border-transparent' : 'border-tactical-border'}">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="px-2 py-0.5 rounded-md font-mono text-xs font-bold bg-tactical-olive/30 text-emerald-300 border border-tactical-oliveLight/40 shrink-0">
+                MOD ${mod.number}
+              </span>
+              <div class="truncate">
+                <div class="flex items-center gap-2">
+                  <h3 class="text-sm sm:text-base font-bold text-white truncate">${mod.title}</h3>
+                  <span class="hidden md:inline text-xs font-mono text-tactical-muted">${mod.enTitle}</span>
+                </div>
+                <p class="text-[11px] text-tactical-muted truncate mt-0.5">${mod.description}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${activeTotal > 0 ? `<span class="px-2 py-0.5 rounded-full text-xs font-mono font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40">${activeTotal} 선택</span>` : ''}
+              <svg class="w-4 h-4 text-tactical-muted transition-transform duration-200 ${isCollapsed ? '-rotate-90' : 'rotate-0'}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </div>
+          </div>
+        `;
+
+        // 카드 바디 (키워드 칩 그리드 + 커스텀 입력)
+        let bodyHtml = '';
+        if (!isCollapsed) {
+          const chipsHtml = filteredKeywords.length > 0 
+            ? filteredKeywords.map(kw => {
+                const isSelected = selectedInMod.includes(kw.en);
+                return `
+                  <button 
+                    type="button"
+                    onclick="toggleKeyword('${mod.id}', ${JSON.stringify(kw.en).replace(/"/g, '&quot;')})"
+                    class="text-left px-3 py-2 rounded-xl border text-xs transition-all flex flex-col justify-between gap-0.5 ${
+                      isSelected 
+                        ? 'bg-tactical-olive/35 border-amber-400/80 text-white shadow-sm shadow-amber-500/10 ring-1 ring-amber-400/40' 
+                        : 'bg-tactical-bg/80 border-tactical-border/80 text-slate-300 hover:border-tactical-oliveLight hover:bg-tactical-panel/70'
+                    }"
+                  >
+                    <span class="font-medium leading-snug ${isSelected ? 'text-amber-300' : 'text-slate-200'}">${kw.ko}</span>
+                    <span class="font-mono text-[10px] leading-tight ${isSelected ? 'text-emerald-200' : 'text-tactical-muted'}">${kw.en}</span>
+                  </button>
+                `;
+              }).join('')
+            : `<div class="col-span-full py-4 text-center text-xs text-tactical-muted">검색어 "${state.searchQuery}"와 일치하는 키워드가 없습니다.</div>`;
+
+          bodyHtml = `
+            <div class="p-4 sm:p-5 space-y-3.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${chipsHtml}
+              </div>
+              <!-- 모듈별 커스텀 세부 텍스트 입력 -->
+              <div class="pt-2 border-t border-tactical-border/60 flex items-center gap-2">
+                <span class="text-[11px] font-mono text-amber-400/80 shrink-0">+ 커스텀:</span>
+                <input 
+                  type="text" 
+                  value="${escapeHtml(state.custom[mod.id])}"
+                  oninput="updateCustomInput('${mod.id}', this.value)"
+                  placeholder="${mod.placeholder}"
+                  class="flex-1 bg-tactical-bg border border-tactical-border focus:border-amber-500/70 rounded-lg px-3 py-1.5 text-xs font-mono text-white placeholder-slate-600 focus:outline-none"
+                />
+                ${hasCustom ? `<button onclick="updateCustomInput('${mod.id}', '')" class="text-xs text-tactical-muted hover:text-rose-400 px-1.5">✕</button>` : ''}
+              </div>
+            </div>
+          `;
+        }
+
+        card.innerHTML = headerHtml + bodyHtml;
+        container.appendChild(card);
+      });
+
+      updateSelectionBadge();
+    }
+
+    // =========================================================================
+    // 4. 프롬프트 조립 및 포맷팅 로직
+    // =========================================================================
+    function buildPromptText() {
+      const segments = [];
+      let totalSelectedCount = 0;
+
+      MODULES_DATA.forEach(mod => {
+        const items = [...state.selected[mod.id]];
+        const customVal = state.custom[mod.id].trim();
+        if (customVal) items.push(customVal);
+
+        totalSelectedCount += items.length;
+        if (items.length > 0) {
+          // 모듈 내부 요소는 쉼표로 자연스럽게 연결
+          segments.push(items.join(', '));
+        }
+      });
+
+      if (segments.length === 0) {
+        return '';
+      }
+
+      // 각 모듈 블록을 마침표와 공백으로 구분해 구조적 문장 완성
+      let basePrompt = segments.map(seg => {
+        const cleaned = seg.replace(/\.+$/, '');
+        return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+      }).join('. ') + '.';
+
+      // AI 툴별 최적화 파라미터 추가
+      if (state.toolMode === 'mj') {
+        basePrompt += ` --ar ${state.mjAspect} --v 6.1 --style raw`;
+      } else if (state.toolMode === 'flux') {
+        basePrompt = `Tactical military photography, ${basePrompt}`;
+      } else if (state.toolMode === 'imagen') {
+        basePrompt = `A high-resolution authentic photograph. ${basePrompt}`;
+      }
+
+      return basePrompt;
+    }
+
+    function syncOutput(forceRebuild = false) {
+      if (forceRebuild) {
+        state.isManualEdited = false;
+        document.getElementById('manualEditIndicator').classList.add('hidden');
+      }
+
+      const outputEl = document.getElementById('finalPromptOutput');
+      if (!state.isManualEdited) {
+        outputEl.value = buildPromptText();
+      }
+
+      // 단어 수 카운트 업데이트
+      const text = outputEl.value.trim();
+      const words = text ? text.split(/\s+/).length : 0;
+      document.getElementById('tokenEstimate').textContent = `${words} words`;
+
+      renderKoreanBreakdown();
+    }
+
+    function renderKoreanBreakdown() {
+      const container = document.getElementById('koreanBreakdown');
+      const lines = [];
+
+      MODULES_DATA.forEach(mod => {
+        const koLabels = state.selected[mod.id].map(enStr => {
+          const found = mod.keywords.find(k => k.en === enStr);
+          return found ? found.ko.split(' (')[0] : enStr;
+        });
+        if (state.custom[mod.id].trim()) {
+          koLabels.push(`[커스텀] ${state.custom[mod.id].trim()}`);
+        }
+        if (koLabels.length > 0) {
+          lines.push(`
+            <div class="flex items-start gap-2">
+              <span class="font-mono text-[10px] text-amber-400 shrink-0 mt-0.5">[${mod.number}.${mod.title}]</span>
+              <span class="text-slate-300">${koLabels.join(', ')}</span>
+            </div>
+          `);
+        }
+      });
+
+      if (lines.length === 0) {
+        container.innerHTML = `<p class="italic text-slate-600">선택된 모듈 항목이 여기에 한국어로 정리됩니다.</p>`;
+      } else {
+        container.innerHTML = lines.join('');
+      }
+    }
+
+    // =========================================================================
+    // 5. 인터랙션 핸들러
+    // =========================================================================
+    function toggleKeyword(modId, enText) {
+      const list = state.selected[modId];
+      const idx = list.indexOf(enText);
+      if (idx > -1) {
+        list.splice(idx, 1);
+      } else {
+        list.push(enText);
+      }
+      renderModules();
+      syncOutput(true);
+    }
+
+    function updateCustomInput(modId, val) {
+      state.custom[modId] = val;
+      updateSelectionBadge();
+      syncOutput(true);
+    }
+
+    function toggleModuleCollapse(modId) {
+      state.collapsed[modId] = !state.collapsed[modId];
+      renderModules();
+    }
+
+    function toggleAllModules() {
+      const anyExpanded = Object.values(state.collapsed).some(v => !v);
+      Object.keys(state.collapsed).forEach(k => {
+        state.collapsed[k] = anyExpanded;
+      });
+      document.getElementById('toggleAllBtn').textContent = anyExpanded ? '모두 펼치기' : '모두 접기';
+      renderModules();
+    }
+
+    function handleSearch(val) {
+      state.searchQuery = val;
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (val.trim()) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+      renderModules();
+    }
+
+    function clearSearch() {
+      document.getElementById('globalSearch').value = '';
+      handleSearch('');
+    }
+
+    function updateSelectionBadge() {
+      let count = 0;
+      Object.keys(state.selected).forEach(k => {
+        count += state.selected[k].length;
+        if (state.custom[k].trim()) count += 1;
+      });
+      document.getElementById('selectedCountBadge').textContent = count;
+    }
+
+    function setToolMode(mode) {
+      state.toolMode = mode;
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        if (btn.dataset.tool === mode) {
+          btn.className = 'tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition text-center bg-tactical-olive/30 border-tactical-oliveLight text-white';
+        } else {
+          btn.className = 'tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition text-center bg-tactical-panel border-tactical-border text-tactical-muted hover:text-white';
+        }
+      });
+
+      const mjBar = document.getElementById('mjOptionsBar');
+      if (mode === 'mj') {
+        mjBar.classList.remove('hidden');
+      } else {
+        mjBar.classList.add('hidden');
+      }
+      syncOutput(true);
+    }
+
+    function setMjAspect(ar) {
+      state.mjAspect = ar;
+      document.querySelectorAll('.mj-ar-btn').forEach(btn => {
+        if (btn.textContent === ar) {
+          btn.className = 'mj-ar-btn px-2 py-0.5 rounded text-[11px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        } else {
+          btn.className = 'mj-ar-btn px-2 py-0.5 rounded text-[11px] font-mono bg-tactical-bg text-tactical-muted border border-tactical-border hover:text-white';
+        }
+      });
+      syncOutput(true);
+    }
+
+    function handleManualEdit() {
+      state.isManualEdited = true;
+      document.getElementById('manualEditIndicator').classList.remove('hidden');
+      const text = document.getElementById('finalPromptOutput').value.trim();
+      const words = text ? text.split(/\s+/).length : 0;
+      document.getElementById('tokenEstimate').textContent = `${words} words`;
+    }
+
+    // =========================================================================
+    // 6. 프리셋 및 랜덤 조합 기능
+    // =========================================================================
+    function applyPreset(num) {
+      clearAll(false);
+      if (num === 1) {
+        // 예시 1: 주력전차(MBT)의 기동 및 실사격 장면
+        state.selected.m1 = ['Low-angle 3/4 front view'];
+        state.selected.m2 = ['3.5-generation main battle tank (MBT)', '120mm smoothbore cannon with thermal sleeve', 'Heavy continuous caterpillar tracks'];
+        state.selected.m3 = ['Four-tone woodland camouflage pattern', 'Active protection system (APS) radar panels', 'Thick mud splatters and dried dirt crust', 'Battle-worn paint scratches and chipped edges'];
+        state.selected.m4 = ['Firing main gun with massive muzzle blast', 'Advancing at high speed kicking up dust plumes', 'Rugged rocky mountain ridge terrain'];
+        state.selected.m5 = ['Late afternoon golden hour warm rim light', 'Shockwave air distortion around cannon muzzle', 'Thick volumetric gunsmoke and drifting ash'];
+        state.selected.m6 = ['Raw military photojournalism style', 'Shot on 70-200mm f/2.8 telephoto lens', 'High shutter speed freezing flying dirt and debris', 'Photorealistic, 8k resolution, ultra-detailed'];
+        showToast('예시 1 (주력전차 실사격 장면) 프리셋이 적용되었습니다.');
+      } else if (num === 2) {
+        // 예시 2: 차륜형 장갑차(IFV)의 혹한기 설원 경계 작전
+        state.selected.m1 = ['Eye-level side profile shot'];
+        state.selected.m2 = ['8x8 wheeled infantry fighting vehicle (IFV)', 'Unmanned remote weapon station turret', 'Run-flat rugged off-road tires'];
+        state.selected.m3 = ['Winter arctic matte white and grey camo', 'Side-mounted slat armor grilles', 'Frost and icicles hanging from fenders'];
+        state.selected.m4 = ['Deep snow-covered coniferous pine forest'];
+        state.selected.m5 = ['Overcast gloomy sky with diffused soft shadows', 'Glowing red tactical blackout lights', 'Blizzard snow flurries blowing horizontally'];
+        state.selected.m6 = ['Shallow depth of field with creamy bokeh', 'Cinematic war movie still color grading', 'Unreal Engine 5 photorealistic render aesthetic', 'Photorealistic, 8k resolution, ultra-detailed'];
+        showToast('예시 2 (차륜형 장갑차 설원 경계) 프리셋이 적용되었습니다.');
+      }
+      renderModules();
+      syncOutput(true);
+    }
+
+    function randomizePrompt() {
+      clearAll(false);
+      MODULES_DATA.forEach(mod => {
+        // 모듈별 1~2개 무작위 추출
+        const count = (mod.id === 'm2' || mod.id === 'm3' || mod.id === 'm6') ? 2 : 1;
+        const shuffled = [...mod.keywords].sort(() => 0.5 - Math.random());
+        state.selected[mod.id] = shuffled.slice(0, count).map(k => k.en);
+      });
+      renderModules();
+      syncOutput(true);
+      showToast('6대 모듈 기반 새로운 전술 시나리오가 랜덤 조합되었습니다!');
+    }
+
+    function clearAll(notify = true) {
+      Object.keys(state.selected).forEach(k => state.selected[k] = []);
+      Object.keys(state.custom).forEach(k => state.custom[k] = '');
+      renderModules();
+      syncOutput(true);
+      if (notify) showToast('모든 선택 항목이 초기화되었습니다.');
+    }
+
+    // =========================================================================
+    // 7. 복사 및 히스토리 보관함 기능
+    // =========================================================================
+    function copyTextToClipboard(text, successMsg) {
+      if (!text || !text.trim()) {
+        showToast('복사할 내용이 비어 있습니다.', true);
+        return;
+      }
+      // iFrame 환경 호환을 위한 execCommand 우선 사용 및 fallback
+      const tempTextarea = document.createElement('textarea');
+      tempTextarea.value = text;
+      tempTextarea.style.position = 'fixed';
+      tempTextarea.style.left = '-9999px';
+      document.body.appendChild(tempTextarea);
+      tempTextarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(text).then(() => showToast(successMsg));
+        }
+      }
+      document.body.removeChild(tempTextarea);
+    }
+
+    function copyPrompt(elementId, msg) {
+      const val = document.getElementById(elementId).value;
+      copyTextToClipboard(val, msg);
+    }
+
+    function copyKoreanBreakdown() {
+      const lines = [];
+      MODULES_DATA.forEach(mod => {
+        const koLabels = state.selected[mod.id].map(enStr => {
+          const found = mod.keywords.find(k => k.en === enStr);
+          return found ? found.ko : enStr;
+        });
+        if (state.custom[mod.id].trim()) koLabels.push(state.custom[mod.id].trim());
+        if (koLabels.length > 0) {
+          lines.push(`[${mod.number}. ${mod.title}] ${koLabels.join(', ')}`);
+        }
+      });
+      copyTextToClipboard(lines.join('\n'), '한국어 모듈 설계 요약이 복사되었습니다!');
+    }
+
+    function saveToHistory() {
+      const promptText = document.getElementById('finalPromptOutput').value.trim();
+      if (!promptText) {
+        showToast('저장할 프롬프트가 없습니다. 먼저 키워드를 선택해주세요.', true);
+        return;
+      }
+
+      // 대표 제목 추출 (모듈 2의 첫 번째 선택 항목 또는 커스텀)
+      let label = '커스텀 무기체계';
+      if (state.selected.m2.length > 0) {
+        const found = MODULES_DATA[1].keywords.find(k => k.en === state.selected.m2[0]);
+        label = found ? found.ko.split(' (')[0] : state.selected.m2[0];
+      } else if (state.custom.m2.trim()) {
+        label = state.custom.m2.trim();
+      }
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+
+      state.history.unshift({
+        id: Date.now(),
+        label,
+        time: timeStr,
+        prompt: promptText,
+        snapshotSelected: JSON.parse(JSON.stringify(state.selected)),
+        snapshotCustom: JSON.parse(JSON.stringify(state.custom))
+      });
+
+      renderHistory();
+      showToast(`"${label}" 프롬프트가 보관함에 저장되었습니다.`);
+    }
+
+    function renderHistory() {
+      const listEl = document.getElementById('historyList');
+      const countEl = document.getElementById('historyCount');
+      const copyAllBtn = document.getElementById('copyAllHistoryBtn');
+      const clearBtn = document.getElementById('clearHistoryBtn');
+
+      countEl.textContent = state.history.length;
+
+      if (state.history.length === 0) {
+        copyAllBtn.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+        listEl.innerHTML = `
+          <div class="text-center py-6 border border-dashed border-tactical-border rounded-xl text-xs text-tactical-muted">
+            저장된 프롬프트가 없습니다.<br/>상단의 <strong>[히스토리 보관함 저장]</strong> 버튼을 눌러 추가하세요.
+          </div>
+        `;
+        return;
+      }
+
+      copyAllBtn.classList.remove('hidden');
+      clearBtn.classList.remove('hidden');
+
+      listEl.innerHTML = state.history.map((item, index) => `
+        <div class="bg-tactical-bg border border-tactical-border hover:border-tactical-oliveLight/70 rounded-xl p-3 space-y-2 transition">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-1.5 py-0.5 rounded bg-tactical-panel font-mono text-[10px] text-amber-400">#${state.history.length - index}</span>
+              <span class="text-xs font-bold text-white truncate">${escapeHtml(item.label)}</span>
+              <span class="text-[10px] font-mono text-tactical-muted">${item.time}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="restoreHistoryItem(${item.id})" class="px-2 py-0.5 rounded text-[11px] bg-tactical-panel hover:bg-tactical-olive/40 text-slate-200 border border-tactical-border" title="이 설정 불러오기">
+                불러오기
+              </button>
+              <button onclick="copyHistoryItem(${item.id})" class="px-2 py-0.5 rounded text-[11px] bg-emerald-950/60 hover:bg-emerald-800/60 text-emerald-300 border border-emerald-800/50">
+                복사
+              </button>
+              <button onclick="deleteHistoryItem(${item.id})" class="px-1.5 py-0.5 rounded text-[11px] text-tactical-muted hover:text-rose-400">
+                ✕
+              </button>
+            </div>
+          </div>
+          <p class="font-mono text-[11px] text-slate-400 line-clamp-2 leading-relaxed">${escapeHtml(item.prompt)}</p>
+        </div>
+      `).join('');
+    }
+
+    function copyHistoryItem(id) {
+      const item = state.history.find(h => h.id === id);
+      if (item) copyTextToClipboard(item.prompt, '보관함 프롬프트가 복사되었습니다!');
+    }
+
+    function restoreHistoryItem(id) {
+      const item = state.history.find(h => h.id === id);
+      if (!item) return;
+      state.selected = JSON.parse(JSON.stringify(item.snapshotSelected));
+      state.custom = JSON.parse(JSON.stringify(item.snapshotCustom));
+      renderModules();
+      document.getElementById('finalPromptOutput').value = item.prompt;
+      renderKoreanBreakdown();
+      showToast(`"${item.label}" 구성을 작업창으로 불러왔습니다.`);
+    }
+
+    function deleteHistoryItem(id) {
+      state.history = state.history.filter(h => h.id !== id);
+      renderHistory();
+    }
+
+    function clearHistory() {
+      state.history = [];
+      renderHistory();
+      showToast('보관함이 비워졌습니다.');
+    }
+
+    function copyAllHistory() {
+      if (state.history.length === 0) return;
+      const allText = state.history
+        .map((item, idx) => `[${idx + 1}. ${item.label}]\n${item.prompt}`)
+        .join('\n\n');
+      copyTextToClipboard(allText, `총 ${state.history.length}개의 프롬프트가 일괄 복사되었습니다!`);
+    }
+
+    // =========================================================================
+    // 8. 유틸리티 (토스트 알림 & HTML 이스케이프)
+    // =========================================================================
+    function showToast(message, isWarning = false) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-2xl border text-xs font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${
+        isWarning 
+          ? 'bg-rose-950/95 border-rose-500/50 text-rose-200' 
+          : 'bg-tactical-panel/95 border-tactical-oliveLight text-white'
+      }`;
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full ${isWarning ? 'bg-rose-400' : 'bg-emerald-400'}"></span>
+        <span>${escapeHtml(message)}</span>
+      `;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // 초기 실행: 모듈 렌더링 및 예시 1 프리셋 기본 로드
+    window.addEventListener('DOMContentLoaded', () => {
+      renderModules();
+      applyPreset(1);
+    });
+  </script>
+</body>
+</html>
